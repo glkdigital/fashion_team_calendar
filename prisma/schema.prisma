@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  employees Employee[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Employee {
+  id                String             @id @default(cuid())
+  name              String
+  position          String
+  color             String
+  departmentId      String
+  department        Department         @relation(fields: [departmentId], references: [id])
+  responsibleEvents CompanyEvent[]     @relation("ResponsibleEmployee")
+  participations    EventParticipant[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model Collection {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  events    CompanyEvent[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+enum EventType {
+  MEETING
+  PRODUCTION
+  DESIGN_APPROVAL
+  PHOTOSHOOT
+  VIDEO_SHOOT
+  PHOTO_PROCESSING
+  WB_CARDS_CREATION
+  OZON_CARDS_CREATION
+  WB_DELIVERY
+  OZON_DELIVERY
+  AD_LAUNCH
+  NEW_MODEL_LAUNCH
+  SALES_ANALYSIS
+}
+
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum EventStatus {
+  PLANNED
+  IN_PROGRESS
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model CompanyEvent {
+  id            String             @id @default(cuid())
+  title         String
+  description   String?
+  type          EventType
+  priority      Priority           @default(MEDIUM)
+  status        EventStatus        @default(PLANNED)
+  startTime     DateTime
+  endTime       DateTime
+  responsibleId String
+  responsible   Employee           @relation("ResponsibleEmployee", fields: [responsibleId], references: [id])
+  collectionId  String?
+  collection    Collection?        @relation(fields: [collectionId], references: [id])
+  participants  EventParticipant[]
+  history       EventHistory[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([startTime, endTime])
+  @@index([type])
+  @@index([status])
+  @@index([priority])
+}
+
+model EventParticipant {
+  id         String       @id @default(cuid())
+  eventId    String
+  employeeId String
+  event      CompanyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  employee   Employee     @relation(fields: [employeeId], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@unique([eventId, employeeId])
+  @@index([employeeId])
+}
+
+model EventHistory {
+  id        String       @id @default(cuid())
+  eventId   String
+  event     CompanyEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  action    String
+  details   String?
+  createdAt DateTime     @default(now())
+
+  @@index([eventId])
+}
